@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة متحف الفكر وادارة المحتوى</title>
+    <!-- تضمين Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- إعداد خط Inter للغة اللاتينية وخطوط عربية احتياطية -->
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+        }
+        .main-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+        }
+        /* تنسيق المحتوى ليتناسب مع التصميم الأصلي */
+        .section-body-rendered p { margin-bottom: 1rem; }
+        .section-body-rendered strong { font-weight: bold; }
+        .section-body-rendered ul { list-style: disc; margin-right: 1.5rem; padding-right: 0.5rem; margin-bottom: 1rem;}
+        .section-body-rendered .highlight-quote {
+            border-right: 4px solid #f59e0b; /* border-yellow-500 */
+            background-color: #fffbeb; /* bg-yellow-50 */
+            padding: 1rem;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            font-style: italic;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            color: #1f2937; /* text-gray-800 */
+        }
+        .editor-textarea { min-height: 150px; }
+    </style>
+</head>
+<body class="main-bg min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-4xl bg-white shadow-2xl rounded-xl p-6 md:p-10 transition-all duration-500">
+        
+        <!-- Loader / مؤشر التحميل -->
+        <div id="loader" class="flex flex-col items-center justify-center h-96 text-gray-700">
+            <svg class="animate-spin h-8 w-8 text-indigo-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-lg">جارِ تهيئة بيانات المشروع...</p>
+        </div>
+
+        <!-- نظام التسجيل (Registration View) -->
+        <div id="registration-view" class="hidden">
+            <h1 class="text-3xl font-extrabold text-indigo-800 mb-6 text-center">انضم إلى متحف الفكر</h1>
+            <p class="text-gray-600 mb-8 text-center">أدخل بياناتك لتبدأ في استكشاف أثرك الفكري.</p>
+            
+            <form id="registration-form" class="space-y-6">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700">الاسم</label>
+                    <input type="text" id="name" name="name" required class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                </div>
+                
+                <div>
+                    <label for="specialty" class="block text-sm font-medium text-gray-700">التخصص</label>
+                    <input type="text" id="specialty" name="specialty" required class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                </div>
+                
+                <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-lg text-lg font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150">
+                    تسجيل الدخول والاستكشاف
+                </button>
+            </form>
+            <p id="error-message" class="text-red-500 text-sm mt-4 text-center hidden"></p>
+        </div>
+
+        <!-- الواجهة الرئيسية (Home View - للمستخدم العادي) -->
+        <div id="home-view" class="hidden">
+            <div class="flex justify-between items-center mb-8 pb-4 border-b border-gray-200">
+                <h1 class="text-3xl font-extrabold text-indigo-800">أهلاً بك يا <span id="user-display-name">...</span>!</h1>
+                <button onclick="globalApp.changeView('main-menu')" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+                    العودة للقائمة الرئيسية
+                </button>
+            </div>
+
+            <div id="main-menu" class="space-y-3">
+                <div class="text-center mb-8 p-4 bg-indigo-50 rounded-lg shadow-inner">
+                    <h2 class="text-3xl font-extrabold text-indigo-800">🎨✨ متحف الفكر</h2>
+                    <p class="text-lg text-gray-600 mt-1">حيث تولد الأفكار وتبقى خالدة ✨</p>
+                </div>
+                <!-- قائمة الأقسام يتم توليدها ديناميكياً هنا -->
+                <div id="dynamic-sections-list">
+                    <p class="text-center text-gray-500">جارِ تحميل الأقسام...</p>
+                </div>
+            </div>
+
+            <!-- محتوى القسم للمستخدم العادي -->
+            <div id="section-content" class="hidden bg-gray-50 p-6 rounded-lg shadow-inner">
+                <h2 id="section-title" class="text-3xl font-bold text-gray-800 mb-4 border-b pb-2 border-gray-300"></h2>
+                <div id="section-body" class="text-gray-700 leading-relaxed text-lg text-right section-body-rendered"></div>
+                <button onclick="globalApp.changeView('main-menu')" class="mt-8 py-2 px-4 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition duration-150">
+                    العودة للقائمة الرئيسية
+                </button>
+            </div>
+        </div>
+
+        <!-- واجهة الإدارة والمحتوى (Management View - للمبرمج) -->
+        <div id="management-view" class="hidden">
+            <div class="flex justify-between items-center mb-8 pb-4 border-b border-red-200">
+                <h1 class="text-3xl font-extrabold text-red-700">🔐 لوحة إدارة المحتوى</h1>
+                <button onclick="window.location.reload();" class="text-sm text-red-600 hover:text-red-800 font-medium">
+                    تسجيل الخروج
+                </button>
+            </div>
+            
+            <!-- تبديل الواجهات -->
+            <div class="flex space-x-2 space-x-reverse mb-6">
+                <button id="tab-content" onclick="globalApp.showAdminTab('content')" class="px-4 py-2 text-sm font-medium rounded-t-lg bg-red-600 text-white shadow-md">
+                    إدارة الأقسام
+                </button>
+                <button id="tab-participants" onclick="globalApp.showAdminTab('participants')" class="px-4 py-2 text-sm font-medium rounded-t-lg bg-gray-200 text-gray-700 hover:bg-gray-300">
+                    بيانات المشاركين
+                </button>
+            </div>
+
+            <!-- 1. واجهة إدارة الأقسام -->
+            <div id="admin-content-tab">
+                <button onclick="globalApp.openEditorModal('new')" class="mb-6 py-2 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition duration-150 shadow-md">
+                    + إضافة قسم جديد (قالب بسيط)
+                </button>
+
+                <div class="space-y-3" id="editable-sections-list">
+                    <p class="text-center text-gray-500">جارِ تحميل الأقسام القابلة للتعديل...</p>
+                </div>
+            </div>
+
+            <!-- 2. واجهة بيانات المشاركين -->
+            <div id="admin-participants-tab" class="hidden">
+                <div class="bg-red-50 p-4 rounded-lg shadow-md mb-6">
+                    <p class="text-xl font-semibold text-red-800">إجمالي المنضمين: <span id="participants-count">0</span></p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-white rounded-lg shadow-lg">
+                        <thead class="bg-red-700 text-white">
+                            <tr>
+                                <th class="py-3 px-4 text-right font-semibold text-sm rounded-tr-lg">الاسم</th>
+                                <th class="py-3 px-4 text-right font-semibold text-sm rounded-tl-lg">التخصص</th>
+                                <th class="py-3 px-4 text-right font-semibold text-sm hidden md:table-cell">وقت الانضمام</th>
+                            </tr>
+                        </thead>
+                        <tbody id="participants-list" class="divide-y divide-gray-200">
+                            <!-- سيتم ملء البيانات هنا بواسطة JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- نموذج التعديل (Modal/Form) -->
+            <div id="editor-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-6 relative overflow-y-auto max-h-screen">
+                    <h2 id="editor-title-text" class="text-2xl font-bold text-indigo-700 mb-4 border-b pb-2">تعديل القسم</h2>
+                    <form id="section-editor-form" class="space-y-4">
+                        <input type="hidden" id="editor-doc-id">
+                        <input type="hidden" id="editor-type">
+                        
+                        <div>
+                            <label for="editor-menu-title" class="block text-sm font-medium text-gray-700">عنوان القائمة (للاختصار)</label>
+                            <input type="text" id="editor-menu-title" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+
+                        <div>
+                            <label for="editor-full-title" class="block text-sm font-medium text-gray-700">العنوان الكامل (داخل القسم)</label>
+                            <input type="text" id="editor-full-title" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        
+                        <div id="dynamic-editor-fields" class="space-y-4 border p-4 rounded-lg bg-gray-50">
+                            <!-- حقول التعديل البسيطة (النص الصافي) يتم توليدها هنا -->
+                            <p class="text-center text-gray-400">تحميل حقول القالب...</p>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3 space-x-reverse">
+                            <button type="button" onclick="globalApp.closeEditorModal()" class="py-2 px-4 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 transition duration-150">إلغاء</button>
+                            <button type="submit" id="editor-save-btn" class="py-2 px-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition duration-150">حفظ التعديلات</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تضمين مكتبات Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection, getDocs, query, Timestamp, orderBy, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // setLogLevel('Debug'); // لإظهار سجلات قاعدة البيانات في وحدة التحكم
+
+        // 1. المتغيرات العامة لبيئة Canvas
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db;
+        let auth;
+        let globalUserId = null;
+        let globalUserName = null;
+        
+        // مسارات Firestore
+        const participantsPath = () => collection(db, 'artifacts', appId, 'public', 'data', 'participants_list');
+        const sectionsPath = () => collection(db, 'artifacts', appId, 'public', 'data', 'project_sections');
+
+        // كائن عالمي لتسهيل الوصول إلى وظائف التطبيق من HTML
+        window.globalApp = {};
+        
+        // ==========================================================
+        //         1. تعريف القوالب والبيانات الأولية (Templates)
+        // ==========================================================
+
+        const ADMIN_NAME = 'MUF';
+        const ADMIN_SPECIALTY = 'CS';
+
+        // تعريف القوالب (Template Definitions)
+        // تحدد هذه القوالب شكل حقول الإدخال للمدير وشكل العرض للمستخدم العادي
+        const templates = {
+            // القالب الأول: نصوص متسلسلة مع جملة بارزة في الوسط
+            'basic_highlight': {
+                editorFields: [
+                    { key: 'p1', label: 'الفقرة الافتتاحية', type: 'textarea' },
+                    { key: 'p2', label: 'الفقرة الثانية', type: 'textarea' },
+                    { key: 'p3_highlight', label: 'الجملة البارزة والملخصة (ستظهر بخط عريض وبارز)', type: 'textarea' },
+                    { key: 'p4', label: 'فقرة الختام', type: 'textarea' }
+                ],
+                // وظيفة دمج البيانات في HTML للعرض
+                render: (fields) => `
+                    <p class="text-xl">${fields.p1}</p>
+                    <p class="mt-4">${fields.p2}</p>
+                    <p class="mt-4 text-2xl font-extrabold text-indigo-700 leading-snug border-b-2 border-yellow-500 pb-2">${fields.p3_highlight}</p>
+                    <p class="mt-4 text-lg text-yellow-600">${fields.p4}</p>
+                `
+            },
+            // القالب الثاني: قائمة عناصر (كل سطر هو عنصر قائمة)
+            'list_items': {
+                 editorFields: [
+                    { key: 'intro', label: 'نص المقدمة (قبل القائمة)', type: 'textarea' },
+                    { key: 'listTitle', label: 'عنوان القائمة الفرعي', type: 'input' },
+                    { key: 'listItems', label: 'عناصر القائمة (ضع كل عنصر في سطر جديد)', type: 'textarea', placeholder: 'العنصر الأول\nالعنصر الثاني\n...' }
+                ],
+                render: (fields) => {
+                    const items = fields.listItems.split('\n').filter(item => item.trim() !== '');
+                    const iconList = ['✍️', '🎨', '💬', '📚', '⭐', '💎', '💡', '🏆'];
+                    let listHtml = items.map((item, index) => {
+                        const icon = iconList[index % iconList.length];
+                        return `<li class="flex items-start text-lg"><span class="ml-2 text-2xl text-indigo-500">${icon}</span> <span class="font-medium">${item.trim()}</span></li>`;
+                    }).join('');
+
+                    return `
+                        <p class="text-xl">${fields.intro}</p>
+                        <p class="mt-4 font-bold text-lg">${fields.listTitle}</p>
+                        <ul class="space-y-3 list-none pr-0">${listHtml}</ul>
+                    `;
+                }
+            },
+            // القالب الثالث: نص مع اقتباس بارز كبير
+            'quote_block': {
+                editorFields: [
+                    { key: 'p1', label: 'الفقرة الأولى', type: 'textarea' },
+                    { key: 'p2', label: 'الفقرة الثانية (تمهيد للاقتباس)', type: 'textarea' },
+                    { key: 'quote', label: 'الاقتباس الرئيسي (سيظهر في إطار بارز)', type: 'textarea' }
+                ],
+                render: (fields) => `
+                    <p class="text-xl">${fields.p1}</p>
+                    <p class="mt-4 text-lg">${fields.p2}</p>
+                    <blockquote class="highlight-quote">${fields.quote}</blockquote>
+                `
+            },
+            // القالب الرابع: خاتمة المشروع والدعوة
+            'final_call': {
+                 editorFields: [
+                    { key: 'call_title', label: 'جملة الدعوة الرئيسية (ستظهر بخط عريض)', type: 'textarea' },
+                    { key: 'call_subtitle', label: 'جملة التشجيع (أسفل الجملة الرئيسية)', type: 'textarea' },
+                    { key: 'final_signature', label: 'عبارة الختام الرئيسية', type: 'input' }
+                ],
+                render: (fields) => `
+                    <div class="p-6 bg-indigo-100 rounded-xl shadow-lg text-center">
+                        <p class="text-3xl font-extrabold mb-4 leading-tight text-indigo-800">${fields.call_title}</p>
+                        <p class="text-xl font-light italic text-gray-700">${fields.call_subtitle}</p>
+                    </div>
+                    <p class="mt-8 text-2xl font-extrabold text-indigo-700 text-center">🎓 ${fields.final_signature}</p>
+                `
+            }
+        };
+
+        // البيانات الأولية المُهيكلة (Bootstrapping Data)
+        const initialSectionsData = [
+            { order: 1, menuTitle: '🧭 لماذا هذا المشروع مهم؟', title: '🧭 لماذا هذا المشروع مهم؟', type: 'basic_highlight', 
+              fields: { 
+                  p1: "في كل طالب، هناك عالم غير مكتشف: فكرة عميقة، لوحة لم تُعرض، أو كلمة لم تجد من يسمعها.", 
+                  p2: "متحف الفكر ليس مشروعًا عاديًا…",
+                  p3_highlight: "إنه منصة تصنع التاريخ الشخصي والفكري لكل طالب.",
+                  p4: "هنا، نُحوّل الأفكار الصامتة إلى أثر خالد داخل الجامعة."
+              }},
+            { order: 2, menuTitle: '🏛️ ما هو متحف الفكر؟', title: '🏛️ ما هو متحف الفكر؟', type: 'list_items',
+              fields: { 
+                  intro: "هو مساحة فكرية حرة داخل الجامعة — زاوية أو جدار أو قاعة — تجمع بين الفلسفة، الفن، والإبداع.", 
+                  listTitle: "مكان يُعبّر فيه الطلاب عن ذواتهم من خلال:",
+                  listItems: "تأملاتهم وأفكارهم.\nلوحاتهم ورسوماتهم الرمزية.\nاقتباساتهم ومقالاتهم القصيرة.\nأسئلتهم الوجودية ورسائلهم للأجيال القادمة."
+              }},
+            { order: 3, menuTitle: '💡 ما الذي يجعل هذا المشروع مختلفًا؟', title: '💡 ما الذي يجعل هذا المشروع مختلفًا؟', type: 'quote_block',
+              fields: { 
+                  p1: "لأنه يمسّ جوهر الإنسان.", 
+                  p2: "نحن لا نعرض الدرجات أو الشهادات، بل نُظهر ما يجعلنا بشرًا: التفكير، الإحساس، الإبداع.", 
+                  quote: "أنت لست مجرد رقم جامعي، أنت فكرة تستحق أن تُخلّد."
+              }},
+            { order: 4, menuTitle: '🌿 ما الفائدة التي سيجنيها المشاركون؟', title: '🌿 ما الفائدة التي سيجنيها المشاركون؟', type: 'list_items',
+              fields: { 
+                  intro: "لكل طالب أو دكتور يشارك… هناك قيمة حقيقية تعود إليه:", 
+                  listTitle: "الفوائد الرئيسية:",
+                  listItems: "الشهرة الفكرية: سيكون اسمك موقّعًا في “دفتر الذاكرة الفكرية” الذي سيبقى للأجيال.\nالبوابة الأولى لأعمالك: مقالك، رسوماتك، أو أفكارك ستكون البداية لمسيرتك الإبداعية.\nمجتمع فكري حقيقي: تلتقي بعقول تشبهك، تناقش، وتترك أثرك في ذاكرة المكان.\nتجربة إنسانية فريدة: ستعود بعد سنوات لتجد آثارك الفكرية باقية… تشهد على من كنت يومًا."
+              }},
+            { order: 5, menuTitle: '🚀 لماذا يجب أن تدعم هذا المشروع؟', title: '🚀 لماذا يجب أن تدعم هذا المشروع؟', type: 'quote_block',
+              fields: { 
+                  p1: "لأنك حين تدعم متحف الفكر، فأنت لا تدعم ركنًا جامعيًا… بل تدعم فكرة أن الإنسان يصنع أثره بالفكر لا بالمال.", 
+                  p2: "كل لوحة، كل اقتباس، كل مشاركة — هي استثمار في روح الجامعة.",
+                  quote: "من يدعم الفكرة اليوم، سيُذكر غدًا بأنه ساهم في بناء ذاكرة الجامعة الفكرية الأولى."
+              }},
+            { order: 6, menuTitle: '🎭 المستقبل والتوسّع', title: '🎭 المستقبل والتوسّع', type: 'list_items',
+              fields: { 
+                  intro: "متحف الفكر ليس لحظة مؤقتة، بل بذرة مشروع ثقافي دائم.", 
+                  listTitle: "مع الوقت، ستقام من خلاله:",
+                  listItems: "معارض فكرية وفنية دورية.\nمسابقات تحفيزية لأفضل المشاركات.\nندوات حول الفلسفة والإبداع والوعي الذاتي."
+              }},
+            { order: 7, menuTitle: '✨ الدعوة الأخيرة', title: '✨ الدعوة الأخيرة', type: 'final_call',
+              fields: { 
+                  call_title: "شارك بفكرة، كلمة، لوحة، أو حتى سؤال وجودي.", 
+                  call_subtitle: "اترك أثرًا يُشبهك، لأن ما تزرعه اليوم سيكون ذاكرة الجامعة غدًا.",
+                  final_signature: "متحف الفكر — لأن الفكر هو ما يجعلنا خالدين."
+              }}
+        ];
+        
+        // 2. تهيئة Firebase وتفويض المستخدم
+        async function initializeFirebase() {
+            try {
+                if (Object.keys(firebaseConfig).length === 0) {
+                    console.error("Firebase config is empty. Cannot initialize.");
+                    document.getElementById('loader').innerHTML = '<p class="text-red-500">خطأ: إعدادات Firebase غير متوفرة.</p>';
+                    return;
+                }
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        globalUserId = user.uid;
+                        // بعد التحقق من التفويض، يتم تهيئة الأقسام
+                        bootstrapSections().then(() => {
+                             showView('registration-view');
+                        });
+                    } else {
+                        console.error("Authentication failed or user signed out.");
+                        document.getElementById('loader').innerHTML = '<p class="text-red-500">خطأ في التفويض. يُرجى محاولة إعادة تحميل الصفحة.</p>';
+                    }
+                });
+
+            } catch (error) {
+                console.error("Error initializing Firebase or signing in:", error);
+                document.getElementById('loader').innerHTML = `<p class="text-red-500">خطأ أثناء التهيئة: ${error.message}</p>`;
+            }
+        }
+
+        // 3. وظيفة تهيئة الأقسام في قاعدة البيانات (Bootstrapping)
+        async function bootstrapSections() {
+            try {
+                const snapshot = await getDocs(query(sectionsPath()));
+                if (snapshot.empty) {
+                    console.log("Sections collection is empty, bootstrapping initial data...");
+                    const batchWrites = initialSectionsData.map(data => 
+                         setDoc(doc(sectionsPath()), { ...data, createdAt: Timestamp.now() })
+                    );
+                    await Promise.all(batchWrites);
+                    console.log("Initial sections data bootstrapped successfully.");
+                } else {
+                    console.log("Sections data already exists.");
+                }
+            } catch (error) {
+                console.error("Error bootstrapping sections:", error);
+            }
+        }
+
+        // 4. وظيفة عرض الواجهات
+        function showView(viewId) {
+            const views = ['loader', 'registration-view', 'home-view', 'management-view'];
+            views.forEach(id => {
+                const view = document.getElementById(id);
+                if (view) {
+                    view.classList.add('hidden');
+                }
+            });
+            const activeView = document.getElementById(viewId);
+            if (activeView) {
+                activeView.classList.remove('hidden');
+            }
+        }
+
+        // 5. وظيفة تسجيل المشارك والتحقق من صلاحية المدير
+        document.getElementById('registration-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value.trim();
+            const specialty = document.getElementById('specialty').value.trim();
+            const errorMessage = document.getElementById('error-message');
+            errorMessage.classList.add('hidden');
+
+            if (!name || !specialty) {
+                errorMessage.textContent = 'الرجاء إدخال الاسم والتخصص.';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            // التحقق من صلاحية المدير
+            if (name === ADMIN_NAME && specialty === ADMIN_SPECIALTY) {
+                globalApp.renderEditorView();
+                showView('management-view');
+                return;
+            }
+
+            // تسجيل المستخدم العادي
+            try {
+                await setDoc(doc(participantsPath(), globalUserId), {
+                    userId: globalUserId,
+                    name: name,
+                    specialty: specialty,
+                    joinTime: Timestamp.now()
+                });
+
+                globalUserName = name;
+                document.getElementById('user-display-name').textContent = globalUserName;
+                await globalApp.renderHomeView(); // تحميل الأقسام الديناميكية
+                showView('home-view');
+            } catch (error) {
+                console.error("Error saving participant data:", error);
+                errorMessage.textContent = `فشل التسجيل: ${error.message}`;
+                errorMessage.classList.remove('hidden');
+            }
+        });
+        
+        // ==========================================================
+        //         وظائف الواجهة الرئيسية (للمستخدم العادي)
+        // ==========================================================
+
+        globalApp.fetchSections = async () => {
+             const q = query(sectionsPath(), orderBy('order', 'asc'));
+             const snapshot = await getDocs(q);
+             return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        };
+
+        globalApp.renderHomeView = async () => {
+            const sections = await globalApp.fetchSections();
+            const listElement = document.getElementById('dynamic-sections-list');
+            listElement.innerHTML = '';
+            
+            sections.forEach(section => {
+                const div = document.createElement('div');
+                div.className = 'cursor-pointer p-4 bg-indigo-50 hover:bg-indigo-100 rounded-xl shadow-sm transition duration-200 border-r-4 border-indigo-500';
+                
+                // هنا يتم استخدام الدالة render الخاصة بالقالب لتحويل الحقول إلى HTML للعرض
+                const bodyHtml = templates[section.type] ? templates[section.type].render(section.fields) : `<p>خطأ: لم يتم العثور على قالب ${section.type}.</p>`;
+
+                div.onclick = () => globalApp.showSection(section.id, section.title, bodyHtml);
+                div.innerHTML = `
+                    <h3 class="text-xl font-semibold text-indigo-700">${section.menuTitle}</h3>
+                    <p class="text-xs text-gray-500 mt-1 truncate">${section.menuTitle.split(' ')[2] || '...'}</p>
+                `;
+                listElement.appendChild(div);
+            });
+        };
+
+        globalApp.changeView = (target) => {
+            const mainMenu = document.getElementById('main-menu');
+            const sectionContent = document.getElementById('section-content');
+            
+            if (target === 'main-menu') {
+                mainMenu.classList.remove('hidden');
+                sectionContent.classList.add('hidden');
+            }
+        };
+
+        globalApp.showSection = (id, title, bodyHtml) => {
+            document.getElementById('section-title').textContent = title;
+            document.getElementById('section-body').innerHTML = bodyHtml;
+            
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('section-content').classList.remove('hidden');
+        };
+
+
+        // ==========================================================
+        //          وظائف واجهة الإدارة (للمبرمج/المدير)
+        // ==========================================================
+
+        globalApp.showAdminTab = async (tabName) => {
+            document.getElementById('admin-content-tab').classList.add('hidden');
+            document.getElementById('admin-participants-tab').classList.add('hidden');
+            
+            // تحديث حالة الأزرار
+            const updateTabStyle = (id, isActive) => {
+                const element = document.getElementById(id);
+                if (isActive) {
+                    element.classList.replace('bg-gray-200', 'bg-red-600');
+                    element.classList.replace('text-gray-700', 'text-white');
+                } else {
+                    element.classList.replace('bg-red-600', 'bg-gray-200');
+                    element.classList.replace('text-white', 'text-gray-700');
+                }
+            };
+            
+            updateTabStyle('tab-content', tabName === 'content');
+            updateTabStyle('tab-participants', tabName === 'participants');
+
+            if (tabName === 'content') {
+                document.getElementById('admin-content-tab').classList.remove('hidden');
+                await globalApp.renderEditableSections();
+            } else if (tabName === 'participants') {
+                document.getElementById('admin-participants-tab').classList.remove('hidden');
+                await globalApp.fetchParticipantsData();
+            }
+        };
+
+
+        globalApp.renderEditorView = async () => {
+            await globalApp.showAdminTab('content'); // عرض تبويب إدارة المحتوى افتراضياً
+            showView('management-view');
+        };
+        
+        // عرض قائمة الأقسام القابلة للتعديل
+        globalApp.renderEditableSections = async () => {
+            const sections = await globalApp.fetchSections();
+            const listElement = document.getElementById('editable-sections-list');
+            listElement.innerHTML = '';
+
+            sections.forEach(section => {
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg shadow-sm border-r-4 border-red-500 transition duration-200';
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <h3 class="text-lg font-semibold text-red-700">${section.order}. ${section.menuTitle}</h3>
+                        <p class="text-xs text-gray-500">القالب: ${section.type}</p>
+                    </div>
+                    <button onclick="globalApp.openEditorModal('${section.id}')" class="py-1 px-3 bg-red-500 text-white text-sm rounded-md hover:bg-red-600 transition ml-2">تعديل</button>
+                `;
+                listElement.appendChild(div);
+            });
+            if (sections.length === 0) {
+                 listElement.innerHTML = '<p class="text-center text-gray-500">لا توجد أقسام حالياً. يرجى إضافة قسم جديد.</p>';
+            }
+        };
+        
+        // توليد حقول النموذج بناءً على القالب
+        function generateEditorFields(sectionData) {
+            const container = document.getElementById('dynamic-editor-fields');
+            container.innerHTML = '';
+            const templateType = sectionData.type || 'basic_highlight'; // افتراض قالب بسيط للإضافة الجديدة
+            const template = templates[templateType];
+            
+            document.getElementById('editor-type').value = templateType;
+
+            if (!template) {
+                container.innerHTML = `<p class="text-red-500">خطأ: القالب (${templateType}) غير مدعوم.</p>`;
+                return;
+            }
+
+            template.editorFields.forEach(field => {
+                const div = document.createElement('div');
+                div.className = 'space-y-1';
+                
+                let inputElement;
+                const fieldId = `editor-field-${field.key}`;
+
+                if (field.type === 'textarea') {
+                    inputElement = document.createElement('textarea');
+                    inputElement.className = 'editor-textarea mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500';
+                    inputElement.placeholder = field.placeholder || '';
+                } else {
+                    inputElement = document.createElement('input');
+                    inputElement.type = 'text';
+                    inputElement.className = 'mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500';
+                }
+                
+                inputElement.id = fieldId;
+                inputElement.required = true;
+                
+                // ملء البيانات إذا كانت موجودة
+                const fieldValue = sectionData.fields ? sectionData.fields[field.key] : '';
+                inputElement.value = fieldValue;
+                
+                // إضافة وسم العنوان
+                const label = document.createElement('label');
+                label.htmlFor = fieldId;
+                label.className = 'block text-sm font-medium text-gray-700';
+                label.textContent = field.label;
+
+                div.appendChild(label);
+                div.appendChild(inputElement);
+                container.appendChild(div);
+            });
+        }
+
+
+        // فتح نموذج التعديل/الإضافة
+        globalApp.openEditorModal = async (docId) => {
+            const modal = document.getElementById('editor-modal');
+            const form = document.getElementById('section-editor-form');
+            const saveBtn = document.getElementById('editor-save-btn');
+            const titleText = document.getElementById('editor-title-text');
+            
+            form.reset();
+            
+            let sectionData = {};
+
+            if (docId === 'new') {
+                document.getElementById('editor-doc-id').value = '';
+                titleText.textContent = 'إضافة قسم جديد';
+                saveBtn.textContent = 'إنشاء وحفظ';
+                // تعيين قالب افتراضي جديد
+                sectionData = {
+                    type: 'basic_highlight', 
+                    menuTitle: 'قسم جديد', 
+                    title: 'عنوان القسم الجديد', 
+                    fields: { p1: '', p2: '', p3_highlight: '', p4: '' }
+                };
+            } else {
+                titleText.textContent = 'تعديل القسم الحالي';
+                saveBtn.textContent = 'حفظ التعديلات';
+                document.getElementById('editor-doc-id').value = docId;
+                
+                const docRef = doc(sectionsPath(), docId);
+                const sectionDoc = await getDoc(docRef);
+                sectionData = sectionDoc.data();
+            }
+
+            document.getElementById('editor-menu-title').value = sectionData.menuTitle || '';
+            document.getElementById('editor-full-title').value = sectionData.title || '';
+            
+            // توليد حقول الإدخال للنص الصافي بناءً على القالب
+            generateEditorFields(sectionData);
+
+            modal.classList.remove('hidden');
+        };
+
+        // إغلاق نموذج التعديل
+        globalApp.closeEditorModal = () => {
+            document.getElementById('editor-modal').classList.add('hidden');
+        };
+        
+        // حفظ التعديلات
+        document.getElementById('section-editor-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const docId = document.getElementById('editor-doc-id').value;
+            const menuTitle = document.getElementById('editor-menu-title').value;
+            const fullTitle = document.getElementById('editor-full-title').value;
+            const type = document.getElementById('editor-type').value;
+            const saveBtn = document.getElementById('editor-save-btn');
+            
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'جاري الحفظ...';
+            
+            // 1. تجميع البيانات من حقول النموذج البسيطة
+            const newFields = {};
+            const template = templates[type];
+            template.editorFields.forEach(field => {
+                newFields[field.key] = document.getElementById(`editor-field-${field.key}`).value.trim();
+            });
+
+
+            const sectionData = {
+                menuTitle: menuTitle,
+                title: fullTitle,
+                type: type,
+                fields: newFields // حفظ النصوص الصافية
+            };
+
+            try {
+                if (docId) {
+                    // تحديث قسم موجود
+                    await setDoc(doc(sectionsPath(), docId), sectionData, { merge: true });
+                } else {
+                    // إضافة قسم جديد 
+                    const sections = await globalApp.fetchSections();
+                    const nextOrder = sections.length > 0 ? sections[sections.length - 1].order + 1 : 1;
+                    
+                    await setDoc(doc(sectionsPath()), { 
+                        ...sectionData, 
+                        order: nextOrder,
+                        createdAt: Timestamp.now()
+                    });
+                }
+                
+                globalApp.closeEditorModal();
+                await globalApp.renderEditableSections(); // تحديث قائمة المدير
+                await globalApp.renderHomeView(); // تحديث قائمة المستخدم العادي
+                console.log("Section saved successfully!");
+
+            } catch (error) {
+                console.error("Error saving section:", error);
+                // استخدام 'alert' هنا مقبول لأنه داخل واجهة الإدارة التي لا يفتحها إلا المبرمج/المدير
+                alert('فشل حفظ القسم. تأكد من أن جميع الحقول مملوءة. الخطأ: ' + error.message);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = docId ? 'حفظ التعديلات' : 'إنشاء وحفظ';
+            }
+        });
+
+        // جلب وعرض بيانات المشاركين (Admin Tab)
+        globalApp.fetchParticipantsData = async () => {
+            try {
+                const q = query(participantsPath());
+                const querySnapshot = await getDocs(q);
+
+                const participantsListElement = document.getElementById('participants-list');
+                participantsListElement.innerHTML = '';
+                const countElement = document.getElementById('participants-count');
+                countElement.textContent = querySnapshot.size;
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const row = document.createElement('tr');
+                    
+                    let joinTime = 'غير متوفر';
+                    if (data.joinTime && data.joinTime.toDate) {
+                        joinTime = data.joinTime.toDate().toLocaleString('ar-SA', { 
+                            year: 'numeric', month: 'short', day: 'numeric', 
+                            hour: '2-digit', minute: '2-digit' 
+                        });
+                    }
+
+                    row.innerHTML = `
+                        <td class="py-3 px-4">${data.name || 'غير محدد'}</td>
+                        <td class="py-3 px-4">${data.specialty || 'غير محدد'}</td>
+                        <td class="py-3 px-4 text-sm text-gray-500 hidden md:table-cell">${joinTime}</td>
+                    `;
+                    participantsListElement.appendChild(row);
+                });
+
+            } catch (error) {
+                console.error("Error fetching participants data:", error);
+                document.getElementById('admin-participants-tab').innerHTML = `<p class="text-red-500 text-center mt-8">خطأ في جلب البيانات: ${error.message}</p>`;
+            }
+        };
+
+        // 7. بدء تهيئة التطبيق
+        initializeFirebase();
+    </script>
+</body>
+</html>
