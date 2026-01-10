@@ -3,178 +3,440 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>بوابة متحف الفكر وادارة المحتوى</title>
+    <title>متحف الفكر - بوابة الإبداع الفكري</title>
+    
     <!-- تضمين Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- إعداد خط Inter للغة اللاتينية وخطوط عربية احتياطية -->
+    
+    <!-- تضمين Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    
+    <!-- الأنماط المخصصة -->
     <style>
+        :root {
+            --primary: #1e40af;
+            --secondary: #7c3aed;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+        }
+        
         body {
-            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-        .main-bg {
-            background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+        
+        .main-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         }
-        /* تنسيق المحتوى ليتناسب مع التصميم الأصلي */
-        .section-body-rendered p { margin-bottom: 1rem; }
-        .section-body-rendered strong { font-weight: bold; }
-        .section-body-rendered ul { list-style: disc; margin-right: 1.5rem; padding-right: 0.5rem; margin-bottom: 1rem;}
-        .section-body-rendered .highlight-quote {
-            border-right: 4px solid #f59e0b; /* border-yellow-500 */
-            background-color: #fffbeb; /* bg-yellow-50 */
-            padding: 1rem;
-            margin-top: 1rem;
-            margin-bottom: 1rem;
-            font-size: 1.25rem;
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .section-card {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .section-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .highlight-quote {
+            border-right: 4px solid #f59e0b;
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-radius: 0.5rem;
             font-style: italic;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-            color: #1f2937; /* text-gray-800 */
+            position: relative;
         }
-        .editor-textarea { min-height: 150px; }
+        
+        .highlight-quote:before {
+            content: '"';
+            position: absolute;
+            top: -10px;
+            right: 20px;
+            font-size: 4rem;
+            color: #f59e0b;
+            opacity: 0.3;
+            font-family: Georgia, serif;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 0.25em 0.6em;
+            font-size: 75%;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: baseline;
+            border-radius: 0.25rem;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* تحسينات للعربية */
+        .arabic-font {
+            font-family: 'Segoe UI', 'Noto Sans Arabic', sans-serif;
+        }
+        
+        /* تخصيص Tailwind للغة العربية */
+        .rtl {
+            direction: rtl;
+        }
+        
+        .space-x-reverse > :not([hidden]) ~ :not([hidden]) {
+            --tw-space-x-reverse: 1;
+        }
     </style>
 </head>
-<body class="main-bg min-h-screen flex items-center justify-center p-4">
-
-    <div id="app" class="w-full max-w-4xl bg-white shadow-2xl rounded-xl p-6 md:p-10 transition-all duration-500">
-        
-        <!-- Loader / مؤشر التحميل -->
-        <div id="loader" class="flex flex-col items-center justify-center h-96 text-gray-700">
-            <svg class="animate-spin h-8 w-8 text-indigo-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <p class="mt-4 text-lg">جارِ تهيئة بيانات المشروع...</p>
+<body class="arabic-font bg-gray-50 min-h-screen">
+    <!-- التطبيق الرئيسي -->
+    <div id="app" class="min-h-screen">
+        <!-- Loader -->
+        <div id="loader" class="fixed inset-0 bg-white flex items-center justify-center z-50">
+            <div class="text-center">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <p class="text-gray-600">جارِ تحميل متحف الفكر...</p>
+            </div>
         </div>
 
-        <!-- نظام التسجيل (Registration View) -->
-        <div id="registration-view" class="hidden">
-            <h1 class="text-3xl font-extrabold text-indigo-800 mb-6 text-center">انضم إلى متحف الفكر</h1>
-            <p class="text-gray-600 mb-8 text-center">أدخل بياناتك لتبدأ في استكشاف أثرك الفكري.</p>
-            
-            <form id="registration-form" class="space-y-6">
-                <div>
-                    <label for="name" class="block text-sm font-medium text-gray-700">الاسم</label>
-                    <input type="text" id="name" name="name" required class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+        <!-- شريط التنبيهات -->
+        <div id="alert-container" class="fixed top-4 right-4 z-40 w-96"></div>
+
+        <!-- واجهة التسجيل -->
+        <div id="registration-view" class="hidden min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 fade-in">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-white text-3xl">💡</span>
+                    </div>
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">مرحبًا بك في متحف الفكر</h1>
+                    <p class="text-gray-600">أدخل بياناتك لتبدأ رحلة الإبداع</p>
                 </div>
                 
-                <div>
-                    <label for="specialty" class="block text-sm font-medium text-gray-700">التخصص</label>
-                    <input type="text" id="specialty" name="specialty" required class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
-                </div>
+                <form id="registration-form" class="space-y-6">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-gray-700 mb-2">الاسم الكامل</label>
+                        <input type="text" id="name" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                               placeholder="أدخل اسمك">
+                    </div>
+                    
+                    <div>
+                        <label for="specialty" class="block text-sm font-medium text-gray-700 mb-2">التخصص/المجال</label>
+                        <input type="text" id="specialty" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                               placeholder="مثال: هندسة، طب، أدب...">
+                    </div>
+                    
+                    <button type="submit" 
+                            class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-lg font-medium hover:opacity-90 transition">
+                        بدء الرحلة 🚀
+                    </button>
+                </form>
                 
-                <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-lg text-lg font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150">
-                    تسجيل الدخول والاستكشاف
-                </button>
-            </form>
-            <p id="error-message" class="text-red-500 text-sm mt-4 text-center hidden"></p>
-        </div>
-
-        <!-- الواجهة الرئيسية (Home View - للمستخدم العادي) -->
-        <div id="home-view" class="hidden">
-            <div class="flex justify-between items-center mb-8 pb-4 border-b border-gray-200">
-                <h1 class="text-3xl font-extrabold text-indigo-800">أهلاً بك يا <span id="user-display-name">...</span>!</h1>
-                <button onclick="globalApp.changeView('main-menu')" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">
-                    العودة للقائمة الرئيسية
-                </button>
-            </div>
-
-            <div id="main-menu" class="space-y-3">
-                <div class="text-center mb-8 p-4 bg-indigo-50 rounded-lg shadow-inner">
-                    <h2 class="text-3xl font-extrabold text-indigo-800">🎨✨ متحف الفكر</h2>
-                    <p class="text-lg text-gray-600 mt-1">حيث تولد الأفكار وتبقى خالدة ✨</p>
-                </div>
-                <!-- قائمة الأقسام يتم توليدها ديناميكياً هنا -->
-                <div id="dynamic-sections-list">
-                    <p class="text-center text-gray-500">جارِ تحميل الأقسام...</p>
-                </div>
-            </div>
-
-            <!-- محتوى القسم للمستخدم العادي -->
-            <div id="section-content" class="hidden bg-gray-50 p-6 rounded-lg shadow-inner">
-                <h2 id="section-title" class="text-3xl font-bold text-gray-800 mb-4 border-b pb-2 border-gray-300"></h2>
-                <div id="section-body" class="text-gray-700 leading-relaxed text-lg text-right section-body-rendered"></div>
-                <button onclick="globalApp.changeView('main-menu')" class="mt-8 py-2 px-4 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition duration-150">
-                    العودة للقائمة الرئيسية
-                </button>
+                <div id="registration-error" class="mt-4 text-red-600 text-sm text-center hidden"></div>
             </div>
         </div>
 
-        <!-- واجهة الإدارة والمحتوى (Management View - للمبرمج) -->
-        <div id="management-view" class="hidden">
-            <div class="flex justify-between items-center mb-8 pb-4 border-b border-red-200">
-                <h1 class="text-3xl font-extrabold text-red-700">🔐 لوحة إدارة المحتوى</h1>
-                <button onclick="window.location.reload();" class="text-sm text-red-600 hover:text-red-800 font-medium">
-                    تسجيل الخروج
-                </button>
-            </div>
-            
-            <!-- تبديل الواجهات -->
-            <div class="flex space-x-2 space-x-reverse mb-6">
-                <button id="tab-content" onclick="globalApp.showAdminTab('content')" class="px-4 py-2 text-sm font-medium rounded-t-lg bg-red-600 text-white shadow-md">
-                    إدارة الأقسام
-                </button>
-                <button id="tab-participants" onclick="globalApp.showAdminTab('participants')" class="px-4 py-2 text-sm font-medium rounded-t-lg bg-gray-200 text-gray-700 hover:bg-gray-300">
-                    بيانات المشاركين
-                </button>
-            </div>
-
-            <!-- 1. واجهة إدارة الأقسام -->
-            <div id="admin-content-tab">
-                <button onclick="globalApp.openEditorModal('new')" class="mb-6 py-2 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition duration-150 shadow-md">
-                    + إضافة قسم جديد (قالب بسيط)
-                </button>
-
-                <div class="space-y-3" id="editable-sections-list">
-                    <p class="text-center text-gray-500">جارِ تحميل الأقسام القابلة للتعديل...</p>
-                </div>
-            </div>
-
-            <!-- 2. واجهة بيانات المشاركين -->
-            <div id="admin-participants-tab" class="hidden">
-                <div class="bg-red-50 p-4 rounded-lg shadow-md mb-6">
-                    <p class="text-xl font-semibold text-red-800">إجمالي المنضمين: <span id="participants-count">0</span></p>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full bg-white rounded-lg shadow-lg">
-                        <thead class="bg-red-700 text-white">
-                            <tr>
-                                <th class="py-3 px-4 text-right font-semibold text-sm rounded-tr-lg">الاسم</th>
-                                <th class="py-3 px-4 text-right font-semibold text-sm rounded-tl-lg">التخصص</th>
-                                <th class="py-3 px-4 text-right font-semibold text-sm hidden md:table-cell">وقت الانضمام</th>
-                            </tr>
-                        </thead>
-                        <tbody id="participants-list" class="divide-y divide-gray-200">
-                            <!-- سيتم ملء البيانات هنا بواسطة JS -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- نموذج التعديل (Modal/Form) -->
-            <div id="editor-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-                <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-6 relative overflow-y-auto max-h-screen">
-                    <h2 id="editor-title-text" class="text-2xl font-bold text-indigo-700 mb-4 border-b pb-2">تعديل القسم</h2>
-                    <form id="section-editor-form" class="space-y-4">
-                        <input type="hidden" id="editor-doc-id">
-                        <input type="hidden" id="editor-type">
-                        
+        <!-- واجهة المستخدم العادي -->
+        <div id="user-view" class="hidden">
+            <!-- الهيدر -->
+            <header class="bg-white shadow-sm">
+                <div class="container mx-auto px-4 py-4">
+                    <div class="flex justify-between items-center">
                         <div>
-                            <label for="editor-menu-title" class="block text-sm font-medium text-gray-700">عنوان القائمة (للاختصار)</label>
-                            <input type="text" id="editor-menu-title" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                            <h1 class="text-2xl font-bold text-gray-800">متحف الفكر</h1>
+                            <p class="text-gray-600 text-sm">مرحبًا <span id="user-name" class="font-semibold"></span></p>
                         </div>
+                        <div class="flex items-center space-x-3 space-x-reverse">
+                            <button id="suggestion-btn" 
+                                    class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center">
+                                <span>+ اقتراح جديد</span>
+                            </button>
+                            <button onclick="App.signOut()" 
+                                    class="text-gray-600 hover:text-gray-800">
+                                تسجيل الخروج
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
 
+            <!-- المحتوى الرئيسي -->
+            <main class="container mx-auto px-4 py-8">
+                <!-- قسم الترحيب -->
+                <div class="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-6 mb-8">
+                    <div class="flex items-center">
+                        <div class="ml-4">
+                            <h2 class="text-2xl font-bold text-gray-800">أهلاً بك في عالم الأفكار</h2>
+                            <p class="text-gray-600">استكشف الأقسام، شارك أفكارك، وساهم في بناء المتحف</p>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg shadow-sm">
+                            <span class="text-3xl">🎨</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الأقسام -->
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">الأقسام</h3>
+                    <div id="sections-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- سيتم تعبئتها بالجافاسكريبت -->
+                    </div>
+                </div>
+
+                <!-- اقتراحاتي -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">اقتراحاتي</h3>
+                        <span id="my-suggestions-count" class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">0</span>
+                    </div>
+                    <div id="my-suggestions" class="space-y-4">
+                        <!-- سيتم تعبئتها -->
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- واجهة المدير -->
+        <div id="admin-view" class="hidden">
+            <!-- الهيدر -->
+            <header class="bg-gradient-to-r from-purple-600 to-blue-600 text-white">
+                <div class="container mx-auto px-4 py-4">
+                    <div class="flex justify-between items-center">
                         <div>
-                            <label for="editor-full-title" class="block text-sm font-medium text-gray-700">العنوان الكامل (داخل القسم)</label>
-                            <input type="text" id="editor-full-title" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                            <h1 class="text-2xl font-bold">لوحة تحكم المدير</h1>
+                            <p class="text-purple-100">مرحبًا <span id="admin-name" class="font-semibold"></span></p>
+                        </div>
+                        <div class="flex items-center space-x-3 space-x-reverse">
+                            <button onclick="App.switchTab('content')" 
+                                    id="tab-content"
+                                    class="bg-white text-purple-600 px-4 py-2 rounded-lg font-medium">
+                                المحتوى
+                            </button>
+                            <button onclick="App.switchTab('suggestions')" 
+                                    id="tab-suggestions"
+                                    class="bg-purple-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-purple-800">
+                                الاقتراحات <span id="pending-count" class="bg-yellow-500 text-white px-2 py-1 rounded-full text-xs mr-2">0</span>
+                            </button>
+                            <button onclick="App.signOut()" 
+                                    class="text-white hover:text-purple-200">
+                                تسجيل الخروج
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- المحتوى الرئيسي -->
+            <main class="container mx-auto px-4 py-8">
+                <!-- تبويب المحتوى -->
+                <div id="content-tab" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-2xl font-bold text-gray-800">إدارة الأقسام</h2>
+                        <button onclick="App.openSectionEditor()" 
+                                class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center">
+                            <span class="ml-2">+</span>
+                            إضافة قسم
+                        </button>
+                    </div>
+                    
+                    <div id="sections-list" class="space-y-4">
+                        <!-- سيتم تعبئتها -->
+                    </div>
+                </div>
+
+                <!-- تبويب الاقتراحات -->
+                <div id="suggestions-tab" class="hidden space-y-6">
+                    <h2 class="text-2xl font-bold text-gray-800">إدارة الاقتراحات</h2>
+                    
+                    <div class="bg-white rounded-xl shadow p-4">
+                        <div class="grid grid-cols-4 gap-4 mb-4">
+                            <button onclick="App.filterSuggestions('all')" 
+                                    class="bg-blue-100 text-blue-800 px-4 py-2 rounded-lg">الكل</button>
+                            <button onclick="App.filterSuggestions('pending')" 
+                                    class="bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg">قيد المراجعة</button>
+                            <button onclick="App.filterSuggestions('approved')" 
+                                    class="bg-green-100 text-green-800 px-4 py-2 rounded-lg">مقبولة</button>
+                            <button onclick="App.filterSuggestions('rejected')" 
+                                    class="bg-red-100 text-red-800 px-4 py-2 rounded-lg">مرفوضة</button>
                         </div>
                         
-                        <div id="dynamic-editor-fields" class="space-y-4 border p-4 rounded-lg bg-gray-50">
-                            <!-- حقول التعديل البسيطة (النص الصافي) يتم توليدها هنا -->
-                            <p class="text-center text-gray-400">تحميل حقول القالب...</p>
+                        <div id="suggestions-list" class="space-y-4">
+                            <!-- سيتم تعبئتها -->
                         </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- نموذج إضافة/تعديل قسم -->
+        <div id="section-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 id="section-modal-title" class="text-2xl font-bold text-gray-800">إضافة قسم جديد</h3>
+                        <button onclick="App.closeSectionModal()" 
+                                class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>
+                    
+                    <form id="section-form">
+                        <input type="hidden" id="section-id">
                         
-                        <div class="flex justify-end space-x-3 space-x-reverse">
-                            <button type="button" onclick="globalApp.closeEditorModal()" class="py-2 px-4 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 transition duration-150">إلغاء</button>
-                            <button type="submit" id="editor-save-btn" class="py-2 px-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition duration-150">حفظ التعديلات</button>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">عنوان القسم (في القائمة)</label>
+                                <input type="text" id="section-menu-title" required 
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">نوع المحتوى</label>
+                                <select id="section-type" required 
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                                    <option value="text">نص عادي</option>
+                                    <option value="list">قائمة</option>
+                                    <option value="quote">اقتباس</option>
+                                    <option value="mixed">مختلط</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">المحتوى</label>
+                                <textarea id="section-content" rows="8" required 
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg"></textarea>
+                            </div>
+                            
+                            <div class="flex justify-end space-x-3 space-x-reverse pt-4">
+                                <button type="button" onclick="App.closeSectionModal()" 
+                                        class="px-6 py-2 border border-gray-300 rounded-lg">إلغاء</button>
+                                <button type="submit" 
+                                        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">حفظ</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- نموذج إرسال اقتراح -->
+        <div id="suggestion-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800">اقتراح جديد</h3>
+                        <button onclick="App.closeSuggestionModal()" 
+                                class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>
+                    
+                    <form id="suggestion-form">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">عنوان الاقتراح</label>
+                                <input type="text" id="suggestion-title" required 
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">تصنيف الاقتراح</label>
+                                <select id="suggestion-category" required 
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                                    <option value="feature">ميزة جديدة</option>
+                                    <option value="improvement">تحسين</option>
+                                    <option value="bug">مشكلة</option>
+                                    <option value="content">محتوى</option>
+                                    <option value="other">أخرى</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">تفاصيل الاقتراح</label>
+                                <textarea id="suggestion-details" rows="6" required 
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg" 
+                                          placeholder="صف اقتراحك بالتفصيل..."></textarea>
+                            </div>
+                            
+                            <div class="flex justify-end space-x-3 space-x-reverse pt-4">
+                                <button type="button" onclick="App.closeSuggestionModal()" 
+                                        class="px-6 py-2 border border-gray-300 rounded-lg">إلغاء</button>
+                                <button type="submit" 
+                                        class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">إرسال</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- نموذج تعديل حالة الاقتراح -->
+        <div id="edit-suggestion-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800">تعديل حالة الاقتراح</h3>
+                        <button onclick="App.closeEditSuggestionModal()" 
+                                class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>
+                    
+                    <div id="suggestion-details" class="mb-6 space-y-4">
+                        <!-- سيتم تعبئتها -->
+                    </div>
+                    
+                    <form id="edit-suggestion-form">
+                        <input type="hidden" id="edit-suggestion-id">
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">تغيير الحالة</label>
+                                <select id="edit-suggestion-status" required 
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                                    <option value="pending">قيد المراجعة</option>
+                                    <option value="approved">مقبول</option>
+                                    <option value="rejected">مرفوض</option>
+                                    <option value="implemented">منفذ</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">ملاحظات المدير</label>
+                                <textarea id="edit-suggestion-notes" rows="3" 
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg"></textarea>
+                            </div>
+                            
+                            <div class="flex justify-end space-x-3 space-x-reverse pt-4">
+                                <button type="button" onclick="App.closeEditSuggestionModal()" 
+                                        class="px-6 py-2 border border-gray-300 rounded-lg">إلغاء</button>
+                                <button type="submit" 
+                                        class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">حفظ التغييرات</button>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -182,574 +444,787 @@
         </div>
     </div>
 
-    <!-- تضمين مكتبات Firebase -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, collection, getDocs, query, Timestamp, orderBy, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // setLogLevel('Debug'); // لإظهار سجلات قاعدة البيانات في وحدة التحكم
-
-        // 1. المتغيرات العامة لبيئة Canvas
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
-        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-
-        let db;
-        let auth;
-        let globalUserId = null;
-        let globalUserName = null;
-        
-        // مسارات Firestore
-        const participantsPath = () => collection(db, 'artifacts', appId, 'public', 'data', 'participants_list');
-        const sectionsPath = () => collection(db, 'artifacts', appId, 'public', 'data', 'project_sections');
-
-        // كائن عالمي لتسهيل الوصول إلى وظائف التطبيق من HTML
-        window.globalApp = {};
-        
+    <!-- الإعدادات والكواد -->
+    <script>
         // ==========================================================
-        //         1. تعريف القوالب والبيانات الأولية (Templates)
+        // 1. الإعدادات العامة
         // ==========================================================
-
-        const ADMIN_NAME = 'MUF';
-        const ADMIN_SPECIALTY = 'CS';
-
-        // تعريف القوالب (Template Definitions)
-        // تحدد هذه القوالب شكل حقول الإدخال للمدير وشكل العرض للمستخدم العادي
-        const templates = {
-            // القالب الأول: نصوص متسلسلة مع جملة بارزة في الوسط
-            'basic_highlight': {
-                editorFields: [
-                    { key: 'p1', label: 'الفقرة الافتتاحية', type: 'textarea' },
-                    { key: 'p2', label: 'الفقرة الثانية', type: 'textarea' },
-                    { key: 'p3_highlight', label: 'الجملة البارزة والملخصة (ستظهر بخط عريض وبارز)', type: 'textarea' },
-                    { key: 'p4', label: 'فقرة الختام', type: 'textarea' }
-                ],
-                // وظيفة دمج البيانات في HTML للعرض
-                render: (fields) => `
-                    <p class="text-xl">${fields.p1}</p>
-                    <p class="mt-4">${fields.p2}</p>
-                    <p class="mt-4 text-2xl font-extrabold text-indigo-700 leading-snug border-b-2 border-yellow-500 pb-2">${fields.p3_highlight}</p>
-                    <p class="mt-4 text-lg text-yellow-600">${fields.p4}</p>
-                `
-            },
-            // القالب الثاني: قائمة عناصر (كل سطر هو عنصر قائمة)
-            'list_items': {
-                 editorFields: [
-                    { key: 'intro', label: 'نص المقدمة (قبل القائمة)', type: 'textarea' },
-                    { key: 'listTitle', label: 'عنوان القائمة الفرعي', type: 'input' },
-                    { key: 'listItems', label: 'عناصر القائمة (ضع كل عنصر في سطر جديد)', type: 'textarea', placeholder: 'العنصر الأول\nالعنصر الثاني\n...' }
-                ],
-                render: (fields) => {
-                    const items = fields.listItems.split('\n').filter(item => item.trim() !== '');
-                    const iconList = ['✍️', '🎨', '💬', '📚', '⭐', '💎', '💡', '🏆'];
-                    let listHtml = items.map((item, index) => {
-                        const icon = iconList[index % iconList.length];
-                        return `<li class="flex items-start text-lg"><span class="ml-2 text-2xl text-indigo-500">${icon}</span> <span class="font-medium">${item.trim()}</span></li>`;
-                    }).join('');
-
-                    return `
-                        <p class="text-xl">${fields.intro}</p>
-                        <p class="mt-4 font-bold text-lg">${fields.listTitle}</p>
-                        <ul class="space-y-3 list-none pr-0">${listHtml}</ul>
-                    `;
-                }
-            },
-            // القالب الثالث: نص مع اقتباس بارز كبير
-            'quote_block': {
-                editorFields: [
-                    { key: 'p1', label: 'الفقرة الأولى', type: 'textarea' },
-                    { key: 'p2', label: 'الفقرة الثانية (تمهيد للاقتباس)', type: 'textarea' },
-                    { key: 'quote', label: 'الاقتباس الرئيسي (سيظهر في إطار بارز)', type: 'textarea' }
-                ],
-                render: (fields) => `
-                    <p class="text-xl">${fields.p1}</p>
-                    <p class="mt-4 text-lg">${fields.p2}</p>
-                    <blockquote class="highlight-quote">${fields.quote}</blockquote>
-                `
-            },
-            // القالب الرابع: خاتمة المشروع والدعوة
-            'final_call': {
-                 editorFields: [
-                    { key: 'call_title', label: 'جملة الدعوة الرئيسية (ستظهر بخط عريض)', type: 'textarea' },
-                    { key: 'call_subtitle', label: 'جملة التشجيع (أسفل الجملة الرئيسية)', type: 'textarea' },
-                    { key: 'final_signature', label: 'عبارة الختام الرئيسية', type: 'input' }
-                ],
-                render: (fields) => `
-                    <div class="p-6 bg-indigo-100 rounded-xl shadow-lg text-center">
-                        <p class="text-3xl font-extrabold mb-4 leading-tight text-indigo-800">${fields.call_title}</p>
-                        <p class="text-xl font-light italic text-gray-700">${fields.call_subtitle}</p>
-                    </div>
-                    <p class="mt-8 text-2xl font-extrabold text-indigo-700 text-center">🎓 ${fields.final_signature}</p>
-                `
+        const CONFIG = {
+            SUPABASE_URL: 'https://lpjimlprsbtcbitanxop.supabase.co',
+            SUPABASE_KEY: 'sb_publishable_hoT5CVzRy8ZvzmyB9_UGMQ_5GHi2B73',
+            ADMIN: {
+                name: 'Rasha',
+                specialty: '20250929'
             }
         };
 
-        // البيانات الأولية المُهيكلة (Bootstrapping Data)
-        const initialSectionsData = [
-            { order: 1, menuTitle: '🧭 لماذا هذا المشروع مهم؟', title: '🧭 لماذا هذا المشروع مهم؟', type: 'basic_highlight', 
-              fields: { 
-                  p1: "في كل طالب، هناك عالم غير مكتشف: فكرة عميقة، لوحة لم تُعرض، أو كلمة لم تجد من يسمعها.", 
-                  p2: "متحف الفكر ليس مشروعًا عاديًا…",
-                  p3_highlight: "إنه منصة تصنع التاريخ الشخصي والفكري لكل طالب.",
-                  p4: "هنا، نُحوّل الأفكار الصامتة إلى أثر خالد داخل الجامعة."
-              }},
-            { order: 2, menuTitle: '🏛️ ما هو متحف الفكر؟', title: '🏛️ ما هو متحف الفكر؟', type: 'list_items',
-              fields: { 
-                  intro: "هو مساحة فكرية حرة داخل الجامعة — زاوية أو جدار أو قاعة — تجمع بين الفلسفة، الفن، والإبداع.", 
-                  listTitle: "مكان يُعبّر فيه الطلاب عن ذواتهم من خلال:",
-                  listItems: "تأملاتهم وأفكارهم.\nلوحاتهم ورسوماتهم الرمزية.\nاقتباساتهم ومقالاتهم القصيرة.\nأسئلتهم الوجودية ورسائلهم للأجيال القادمة."
-              }},
-            { order: 3, menuTitle: '💡 ما الذي يجعل هذا المشروع مختلفًا؟', title: '💡 ما الذي يجعل هذا المشروع مختلفًا؟', type: 'quote_block',
-              fields: { 
-                  p1: "لأنه يمسّ جوهر الإنسان.", 
-                  p2: "نحن لا نعرض الدرجات أو الشهادات، بل نُظهر ما يجعلنا بشرًا: التفكير، الإحساس، الإبداع.", 
-                  quote: "أنت لست مجرد رقم جامعي، أنت فكرة تستحق أن تُخلّد."
-              }},
-            { order: 4, menuTitle: '🌿 ما الفائدة التي سيجنيها المشاركون؟', title: '🌿 ما الفائدة التي سيجنيها المشاركون؟', type: 'list_items',
-              fields: { 
-                  intro: "لكل طالب أو دكتور يشارك… هناك قيمة حقيقية تعود إليه:", 
-                  listTitle: "الفوائد الرئيسية:",
-                  listItems: "الشهرة الفكرية: سيكون اسمك موقّعًا في “دفتر الذاكرة الفكرية” الذي سيبقى للأجيال.\nالبوابة الأولى لأعمالك: مقالك، رسوماتك، أو أفكارك ستكون البداية لمسيرتك الإبداعية.\nمجتمع فكري حقيقي: تلتقي بعقول تشبهك، تناقش، وتترك أثرك في ذاكرة المكان.\nتجربة إنسانية فريدة: ستعود بعد سنوات لتجد آثارك الفكرية باقية… تشهد على من كنت يومًا."
-              }},
-            { order: 5, menuTitle: '🚀 لماذا يجب أن تدعم هذا المشروع؟', title: '🚀 لماذا يجب أن تدعم هذا المشروع؟', type: 'quote_block',
-              fields: { 
-                  p1: "لأنك حين تدعم متحف الفكر، فأنت لا تدعم ركنًا جامعيًا… بل تدعم فكرة أن الإنسان يصنع أثره بالفكر لا بالمال.", 
-                  p2: "كل لوحة، كل اقتباس، كل مشاركة — هي استثمار في روح الجامعة.",
-                  quote: "من يدعم الفكرة اليوم، سيُذكر غدًا بأنه ساهم في بناء ذاكرة الجامعة الفكرية الأولى."
-              }},
-            { order: 6, menuTitle: '🎭 المستقبل والتوسّع', title: '🎭 المستقبل والتوسّع', type: 'list_items',
-              fields: { 
-                  intro: "متحف الفكر ليس لحظة مؤقتة، بل بذرة مشروع ثقافي دائم.", 
-                  listTitle: "مع الوقت، ستقام من خلاله:",
-                  listItems: "معارض فكرية وفنية دورية.\nمسابقات تحفيزية لأفضل المشاركات.\nندوات حول الفلسفة والإبداع والوعي الذاتي."
-              }},
-            { order: 7, menuTitle: '✨ الدعوة الأخيرة', title: '✨ الدعوة الأخيرة', type: 'final_call',
-              fields: { 
-                  call_title: "شارك بفكرة، كلمة، لوحة، أو حتى سؤال وجودي.", 
-                  call_subtitle: "اترك أثرًا يُشبهك، لأن ما تزرعه اليوم سيكون ذاكرة الجامعة غدًا.",
-                  final_signature: "متحف الفكر — لأن الفكر هو ما يجعلنا خالدين."
-              }}
-        ];
-        
-        // 2. تهيئة Firebase وتفويض المستخدم
-        async function initializeFirebase() {
-            try {
-                if (Object.keys(firebaseConfig).length === 0) {
-                    console.error("Firebase config is empty. Cannot initialize.");
-                    document.getElementById('loader').innerHTML = '<p class="text-red-500">خطأ: إعدادات Firebase غير متوفرة.</p>';
+        // ==========================================================
+        // 2. تهيئة Supabase
+        // ==========================================================
+        const supabase = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+
+        // ==========================================================
+        // 3. التطبيق الرئيسي
+        // ==========================================================
+        const App = {
+            currentUser: null,
+            isAdmin: false,
+            
+            // ======================================================
+            // التهيئة
+            // ======================================================
+            async init() {
+                console.log('🚀 تهيئة التطبيق...');
+                
+                // إخفاء Loader بعد ثانيتين
+                setTimeout(() => {
+                    this.hideLoader();
+                    this.showView('registration');
+                }, 2000);
+                
+                // إعداد معالجي النماذج
+                this.setupEventListeners();
+                
+                // التحقق من وجود جلسة سابقة
+                await this.checkPreviousSession();
+            },
+            
+            // ======================================================
+            // إدارة الواجهات
+            // ======================================================
+            showView(viewName) {
+                // إخفاء جميع الواجهات
+                ['registration', 'user', 'admin'].forEach(view => {
+                    document.getElementById(`${view}-view`)?.classList.add('hidden');
+                });
+                
+                // إظهار الواجهة المطلوبة
+                document.getElementById(`${viewName}-view`)?.classList.remove('hidden');
+            },
+            
+            hideLoader() {
+                document.getElementById('loader').classList.add('hidden');
+            },
+            
+            // ======================================================
+            // المصادقة والمستخدمين
+            // ======================================================
+            async checkPreviousSession() {
+                try {
+                    const userData = localStorage.getItem('museum_user');
+                    if (userData) {
+                        this.currentUser = JSON.parse(userData);
+                        this.isAdmin = this.currentUser.is_admin;
+                        
+                        if (this.isAdmin) {
+                            this.showView('admin');
+                            await this.loadAdminData();
+                        } else {
+                            this.showView('user');
+                            await this.loadUserData();
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error checking session:', error);
+                }
+            },
+            
+            async register(name, specialty) {
+                try {
+                    // التحقق من بيانات المدير
+                    const isAdmin = name === CONFIG.ADMIN.name && specialty === CONFIG.ADMIN.specialty;
+                    
+                    // البحث عن مستخدم موجود
+                    const { data: existingUser } = await supabase
+                        .from('users')
+                        .select('*')
+                        .eq('name', name)
+                        .eq('specialty', specialty)
+                        .single();
+                    
+                    let user;
+                    
+                    if (existingUser) {
+                        // تحديث آخر دخول
+                        await supabase
+                            .from('users')
+                            .update({ last_login: new Date() })
+                            .eq('id', existingUser.id);
+                        user = existingUser;
+                    } else {
+                        // إنشاء مستخدم جديد
+                        const newUser = {
+                            name,
+                            specialty,
+                            is_admin: isAdmin,
+                            created_at: new Date(),
+                            last_login: new Date()
+                        };
+                        
+                        const { data: createdUser, error } = await supabase
+                            .from('users')
+                            .insert([newUser])
+                            .select()
+                            .single();
+                        
+                        if (error) throw error;
+                        user = createdUser;
+                    }
+                    
+                    // حفظ بيانات المستخدم محلياً
+                    this.currentUser = user;
+                    this.isAdmin = user.is_admin;
+                    localStorage.setItem('museum_user', JSON.stringify(user));
+                    
+                    // توجيه المستخدم للواجهة المناسبة
+                    if (this.isAdmin) {
+                        this.showView('admin');
+                        document.getElementById('admin-name').textContent = user.name;
+                        await this.loadAdminData();
+                    } else {
+                        this.showView('user');
+                        document.getElementById('user-name').textContent = user.name;
+                        await this.loadUserData();
+                    }
+                    
+                    this.showAlert('تم تسجيل الدخول بنجاح!', 'success');
+                    
+                } catch (error) {
+                    console.error('Registration error:', error);
+                    this.showAlert('حدث خطأ في التسجيل', 'error');
+                }
+            },
+            
+            signOut() {
+                localStorage.removeItem('museum_user');
+                this.currentUser = null;
+                this.isAdmin = false;
+                this.showView('registration');
+                this.showAlert('تم تسجيل الخروج', 'info');
+            },
+            
+            // ======================================================
+            // إدارة الأقسام
+            // ======================================================
+            async loadSections() {
+                try {
+                    const { data: sections, error } = await supabase
+                        .from('sections')
+                        .select('*')
+                        .order('created_at', { ascending: false });
+                    
+                    if (error) throw error;
+                    return sections || [];
+                } catch (error) {
+                    console.error('Error loading sections:', error);
+                    return [];
+                }
+            },
+            
+            async renderSections(containerId, isAdmin = false) {
+                const sections = await this.loadSections();
+                const container = document.getElementById(containerId);
+                
+                if (!sections.length) {
+                    container.innerHTML = `
+                        <div class="text-center py-8">
+                            <p class="text-gray-500">لا توجد أقسام حالياً</p>
+                        </div>
+                    `;
                     return;
                 }
-                const app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
-                auth = getAuth(app);
-
-                if (initialAuthToken) {
-                    await signInWithCustomToken(auth, initialAuthToken);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                onAuthStateChanged(auth, (user) => {
-                    if (user) {
-                        globalUserId = user.uid;
-                        // بعد التحقق من التفويض، يتم تهيئة الأقسام
-                        bootstrapSections().then(() => {
-                             showView('registration-view');
-                        });
+                
+                container.innerHTML = sections.map(section => {
+                    if (isAdmin) {
+                        return this.createAdminSectionCard(section);
                     } else {
-                        console.error("Authentication failed or user signed out.");
-                        document.getElementById('loader').innerHTML = '<p class="text-red-500">خطأ في التفويض. يُرجى محاولة إعادة تحميل الصفحة.</p>';
+                        return this.createUserSectionCard(section);
                     }
-                });
-
-            } catch (error) {
-                console.error("Error initializing Firebase or signing in:", error);
-                document.getElementById('loader').innerHTML = `<p class="text-red-500">خطأ أثناء التهيئة: ${error.message}</p>`;
-            }
-        }
-
-        // 3. وظيفة تهيئة الأقسام في قاعدة البيانات (Bootstrapping)
-        async function bootstrapSections() {
-            try {
-                const snapshot = await getDocs(query(sectionsPath()));
-                if (snapshot.empty) {
-                    console.log("Sections collection is empty, bootstrapping initial data...");
-                    const batchWrites = initialSectionsData.map(data => 
-                         setDoc(doc(sectionsPath()), { ...data, createdAt: Timestamp.now() })
-                    );
-                    await Promise.all(batchWrites);
-                    console.log("Initial sections data bootstrapped successfully.");
-                } else {
-                    console.log("Sections data already exists.");
-                }
-            } catch (error) {
-                console.error("Error bootstrapping sections:", error);
-            }
-        }
-
-        // 4. وظيفة عرض الواجهات
-        function showView(viewId) {
-            const views = ['loader', 'registration-view', 'home-view', 'management-view'];
-            views.forEach(id => {
-                const view = document.getElementById(id);
-                if (view) {
-                    view.classList.add('hidden');
-                }
-            });
-            const activeView = document.getElementById(viewId);
-            if (activeView) {
-                activeView.classList.remove('hidden');
-            }
-        }
-
-        // 5. وظيفة تسجيل المشارك والتحقق من صلاحية المدير
-        document.getElementById('registration-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const name = document.getElementById('name').value.trim();
-            const specialty = document.getElementById('specialty').value.trim();
-            const errorMessage = document.getElementById('error-message');
-            errorMessage.classList.add('hidden');
-
-            if (!name || !specialty) {
-                errorMessage.textContent = 'الرجاء إدخال الاسم والتخصص.';
-                errorMessage.classList.remove('hidden');
-                return;
-            }
-
-            // التحقق من صلاحية المدير
-            if (name === ADMIN_NAME && specialty === ADMIN_SPECIALTY) {
-                globalApp.renderEditorView();
-                showView('management-view');
-                return;
-            }
-
-            // تسجيل المستخدم العادي
-            try {
-                await setDoc(doc(participantsPath(), globalUserId), {
-                    userId: globalUserId,
-                    name: name,
-                    specialty: specialty,
-                    joinTime: Timestamp.now()
-                });
-
-                globalUserName = name;
-                document.getElementById('user-display-name').textContent = globalUserName;
-                await globalApp.renderHomeView(); // تحميل الأقسام الديناميكية
-                showView('home-view');
-            } catch (error) {
-                console.error("Error saving participant data:", error);
-                errorMessage.textContent = `فشل التسجيل: ${error.message}`;
-                errorMessage.classList.remove('hidden');
-            }
-        });
-        
-        // ==========================================================
-        //         وظائف الواجهة الرئيسية (للمستخدم العادي)
-        // ==========================================================
-
-        globalApp.fetchSections = async () => {
-             const q = query(sectionsPath(), orderBy('order', 'asc'));
-             const snapshot = await getDocs(q);
-             return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        };
-
-        globalApp.renderHomeView = async () => {
-            const sections = await globalApp.fetchSections();
-            const listElement = document.getElementById('dynamic-sections-list');
-            listElement.innerHTML = '';
+                }).join('');
+            },
             
-            sections.forEach(section => {
-                const div = document.createElement('div');
-                div.className = 'cursor-pointer p-4 bg-indigo-50 hover:bg-indigo-100 rounded-xl shadow-sm transition duration-200 border-r-4 border-indigo-500';
-                
-                // هنا يتم استخدام الدالة render الخاصة بالقالب لتحويل الحقول إلى HTML للعرض
-                const bodyHtml = templates[section.type] ? templates[section.type].render(section.fields) : `<p>خطأ: لم يتم العثور على قالب ${section.type}.</p>`;
-
-                div.onclick = () => globalApp.showSection(section.id, section.title, bodyHtml);
-                div.innerHTML = `
-                    <h3 class="text-xl font-semibold text-indigo-700">${section.menuTitle}</h3>
-                    <p class="text-xs text-gray-500 mt-1 truncate">${section.menuTitle.split(' ')[2] || '...'}</p>
-                `;
-                listElement.appendChild(div);
-            });
-        };
-
-        globalApp.changeView = (target) => {
-            const mainMenu = document.getElementById('main-menu');
-            const sectionContent = document.getElementById('section-content');
-            
-            if (target === 'main-menu') {
-                mainMenu.classList.remove('hidden');
-                sectionContent.classList.add('hidden');
-            }
-        };
-
-        globalApp.showSection = (id, title, bodyHtml) => {
-            document.getElementById('section-title').textContent = title;
-            document.getElementById('section-body').innerHTML = bodyHtml;
-            
-            document.getElementById('main-menu').classList.add('hidden');
-            document.getElementById('section-content').classList.remove('hidden');
-        };
-
-
-        // ==========================================================
-        //          وظائف واجهة الإدارة (للمبرمج/المدير)
-        // ==========================================================
-
-        globalApp.showAdminTab = async (tabName) => {
-            document.getElementById('admin-content-tab').classList.add('hidden');
-            document.getElementById('admin-participants-tab').classList.add('hidden');
-            
-            // تحديث حالة الأزرار
-            const updateTabStyle = (id, isActive) => {
-                const element = document.getElementById(id);
-                if (isActive) {
-                    element.classList.replace('bg-gray-200', 'bg-red-600');
-                    element.classList.replace('text-gray-700', 'text-white');
-                } else {
-                    element.classList.replace('bg-red-600', 'bg-gray-200');
-                    element.classList.replace('text-white', 'text-gray-700');
-                }
-            };
-            
-            updateTabStyle('tab-content', tabName === 'content');
-            updateTabStyle('tab-participants', tabName === 'participants');
-
-            if (tabName === 'content') {
-                document.getElementById('admin-content-tab').classList.remove('hidden');
-                await globalApp.renderEditableSections();
-            } else if (tabName === 'participants') {
-                document.getElementById('admin-participants-tab').classList.remove('hidden');
-                await globalApp.fetchParticipantsData();
-            }
-        };
-
-
-        globalApp.renderEditorView = async () => {
-            await globalApp.showAdminTab('content'); // عرض تبويب إدارة المحتوى افتراضياً
-            showView('management-view');
-        };
-        
-        // عرض قائمة الأقسام القابلة للتعديل
-        globalApp.renderEditableSections = async () => {
-            const sections = await globalApp.fetchSections();
-            const listElement = document.getElementById('editable-sections-list');
-            listElement.innerHTML = '';
-
-            sections.forEach(section => {
-                const div = document.createElement('div');
-                div.className = 'flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 rounded-lg shadow-sm border-r-4 border-red-500 transition duration-200';
-                div.innerHTML = `
-                    <div class="flex-1">
-                        <h3 class="text-lg font-semibold text-red-700">${section.order}. ${section.menuTitle}</h3>
-                        <p class="text-xs text-gray-500">القالب: ${section.type}</p>
+            createUserSectionCard(section) {
+                return `
+                    <div class="section-card bg-white rounded-xl p-6">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h4 class="text-lg font-bold text-gray-800 mb-2">${section.menu_title}</h4>
+                                <p class="text-gray-600 text-sm">${section.content.substring(0, 100)}...</p>
+                            </div>
+                            <span class="text-2xl">📚</span>
+                        </div>
+                        <button onclick="App.openSection('${section.id}')" 
+                                class="text-blue-600 hover:text-blue-800 font-medium">
+                            قراءة المزيد →
+                        </button>
                     </div>
-                    <button onclick="globalApp.openEditorModal('${section.id}')" class="py-1 px-3 bg-red-500 text-white text-sm rounded-md hover:bg-red-600 transition ml-2">تعديل</button>
                 `;
-                listElement.appendChild(div);
-            });
-            if (sections.length === 0) {
-                 listElement.innerHTML = '<p class="text-center text-gray-500">لا توجد أقسام حالياً. يرجى إضافة قسم جديد.</p>';
-            }
-        };
-        
-        // توليد حقول النموذج بناءً على القالب
-        function generateEditorFields(sectionData) {
-            const container = document.getElementById('dynamic-editor-fields');
-            container.innerHTML = '';
-            const templateType = sectionData.type || 'basic_highlight'; // افتراض قالب بسيط للإضافة الجديدة
-            const template = templates[templateType];
+            },
             
-            document.getElementById('editor-type').value = templateType;
-
-            if (!template) {
-                container.innerHTML = `<p class="text-red-500">خطأ: القالب (${templateType}) غير مدعوم.</p>`;
-                return;
-            }
-
-            template.editorFields.forEach(field => {
-                const div = document.createElement('div');
-                div.className = 'space-y-1';
+            createAdminSectionCard(section) {
+                return `
+                    <div class="bg-white rounded-xl p-6 shadow-sm border">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="text-lg font-bold text-gray-800 mb-2">${section.menu_title}</h4>
+                                <div class="flex space-x-2 space-x-reverse mb-2">
+                                    <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">${section.type}</span>
+                                    <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">${section.views || 0} 👁️</span>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2 space-x-reverse">
+                                <button onclick="App.editSection('${section.id}')" 
+                                        class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-lg text-sm">تعديل</button>
+                                <button onclick="App.deleteSection('${section.id}')" 
+                                        class="bg-red-100 text-red-800 px-3 py-1 rounded-lg text-sm">حذف</button>
+                            </div>
+                        </div>
+                        <p class="text-gray-600 mt-2">${section.content.substring(0, 150)}...</p>
+                    </div>
+                `;
+            },
+            
+            openSectionEditor(section = null) {
+                const modal = document.getElementById('section-modal');
+                const title = document.getElementById('section-modal-title');
+                const form = document.getElementById('section-form');
                 
-                let inputElement;
-                const fieldId = `editor-field-${field.key}`;
-
-                if (field.type === 'textarea') {
-                    inputElement = document.createElement('textarea');
-                    inputElement.className = 'editor-textarea mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500';
-                    inputElement.placeholder = field.placeholder || '';
+                if (section) {
+                    // تعديل قسم موجود
+                    title.textContent = 'تعديل القسم';
+                    document.getElementById('section-id').value = section.id;
+                    document.getElementById('section-menu-title').value = section.menu_title;
+                    document.getElementById('section-type').value = section.type;
+                    document.getElementById('section-content').value = section.content;
                 } else {
-                    inputElement = document.createElement('input');
-                    inputElement.type = 'text';
-                    inputElement.className = 'mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500';
+                    // إضافة قسم جديد
+                    title.textContent = 'إضافة قسم جديد';
+                    form.reset();
+                    document.getElementById('section-id').value = '';
                 }
                 
-                inputElement.id = fieldId;
-                inputElement.required = true;
+                modal.classList.remove('hidden');
+            },
+            
+            closeSectionModal() {
+                document.getElementById('section-modal').classList.add('hidden');
+            },
+            
+            async saveSection(event) {
+                event.preventDefault();
                 
-                // ملء البيانات إذا كانت موجودة
-                const fieldValue = sectionData.fields ? sectionData.fields[field.key] : '';
-                inputElement.value = fieldValue;
+                const sectionId = document.getElementById('section-id').value;
+                const menuTitle = document.getElementById('section-menu-title').value;
+                const type = document.getElementById('section-type').value;
+                const content = document.getElementById('section-content').value;
                 
-                // إضافة وسم العنوان
-                const label = document.createElement('label');
-                label.htmlFor = fieldId;
-                label.className = 'block text-sm font-medium text-gray-700';
-                label.textContent = field.label;
-
-                div.appendChild(label);
-                div.appendChild(inputElement);
-                container.appendChild(div);
-            });
-        }
-
-
-        // فتح نموذج التعديل/الإضافة
-        globalApp.openEditorModal = async (docId) => {
-            const modal = document.getElementById('editor-modal');
-            const form = document.getElementById('section-editor-form');
-            const saveBtn = document.getElementById('editor-save-btn');
-            const titleText = document.getElementById('editor-title-text');
-            
-            form.reset();
-            
-            let sectionData = {};
-
-            if (docId === 'new') {
-                document.getElementById('editor-doc-id').value = '';
-                titleText.textContent = 'إضافة قسم جديد';
-                saveBtn.textContent = 'إنشاء وحفظ';
-                // تعيين قالب افتراضي جديد
-                sectionData = {
-                    type: 'basic_highlight', 
-                    menuTitle: 'قسم جديد', 
-                    title: 'عنوان القسم الجديد', 
-                    fields: { p1: '', p2: '', p3_highlight: '', p4: '' }
-                };
-            } else {
-                titleText.textContent = 'تعديل القسم الحالي';
-                saveBtn.textContent = 'حفظ التعديلات';
-                document.getElementById('editor-doc-id').value = docId;
+                if (!menuTitle || !content) {
+                    this.showAlert('الرجاء ملء جميع الحقول', 'warning');
+                    return;
+                }
                 
-                const docRef = doc(sectionsPath(), docId);
-                const sectionDoc = await getDoc(docRef);
-                sectionData = sectionDoc.data();
-            }
-
-            document.getElementById('editor-menu-title').value = sectionData.menuTitle || '';
-            document.getElementById('editor-full-title').value = sectionData.title || '';
-            
-            // توليد حقول الإدخال للنص الصافي بناءً على القالب
-            generateEditorFields(sectionData);
-
-            modal.classList.remove('hidden');
-        };
-
-        // إغلاق نموذج التعديل
-        globalApp.closeEditorModal = () => {
-            document.getElementById('editor-modal').classList.add('hidden');
-        };
-        
-        // حفظ التعديلات
-        document.getElementById('section-editor-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const docId = document.getElementById('editor-doc-id').value;
-            const menuTitle = document.getElementById('editor-menu-title').value;
-            const fullTitle = document.getElementById('editor-full-title').value;
-            const type = document.getElementById('editor-type').value;
-            const saveBtn = document.getElementById('editor-save-btn');
-            
-            saveBtn.disabled = true;
-            saveBtn.textContent = 'جاري الحفظ...';
-            
-            // 1. تجميع البيانات من حقول النموذج البسيطة
-            const newFields = {};
-            const template = templates[type];
-            template.editorFields.forEach(field => {
-                newFields[field.key] = document.getElementById(`editor-field-${field.key}`).value.trim();
-            });
-
-
-            const sectionData = {
-                menuTitle: menuTitle,
-                title: fullTitle,
-                type: type,
-                fields: newFields // حفظ النصوص الصافية
-            };
-
-            try {
-                if (docId) {
-                    // تحديث قسم موجود
-                    await setDoc(doc(sectionsPath(), docId), sectionData, { merge: true });
-                } else {
-                    // إضافة قسم جديد 
-                    const sections = await globalApp.fetchSections();
-                    const nextOrder = sections.length > 0 ? sections[sections.length - 1].order + 1 : 1;
+                try {
+                    const sectionData = {
+                        menu_title: menuTitle,
+                        type,
+                        content,
+                        updated_at: new Date()
+                    };
                     
-                    await setDoc(doc(sectionsPath()), { 
-                        ...sectionData, 
-                        order: nextOrder,
-                        createdAt: Timestamp.now()
-                    });
+                    if (sectionId) {
+                        // تحديث قسم موجود
+                        await supabase
+                            .from('sections')
+                            .update(sectionData)
+                            .eq('id', sectionId);
+                        
+                        this.showAlert('تم تحديث القسم بنجاح', 'success');
+                    } else {
+                        // إضافة قسم جديد
+                        sectionData.created_at = new Date();
+                        sectionData.created_by = this.currentUser.id;
+                        sectionData.views = 0;
+                        
+                        await supabase
+                            .from('sections')
+                            .insert([sectionData]);
+                        
+                        this.showAlert('تم إضافة القسم بنجاح', 'success');
+                    }
+                    
+                    this.closeSectionModal();
+                    await this.renderSections('sections-list', true);
+                    
+                } catch (error) {
+                    console.error('Error saving section:', error);
+                    this.showAlert('حدث خطأ في حفظ القسم', 'error');
+                }
+            },
+            
+            async deleteSection(sectionId) {
+                if (!confirm('هل أنت متأكد من حذف هذا القسم؟')) return;
+                
+                try {
+                    await supabase
+                        .from('sections')
+                        .delete()
+                        .eq('id', sectionId);
+                    
+                    this.showAlert('تم حذف القسم بنجاح', 'success');
+                    await this.renderSections('sections-list', true);
+                    
+                } catch (error) {
+                    console.error('Error deleting section:', error);
+                    this.showAlert('حدث خطأ في حذف القسم', 'error');
+                }
+            },
+            
+            // ======================================================
+            // إدارة الاقتراحات
+            // ======================================================
+            async loadUserSuggestions() {
+                if (!this.currentUser) return [];
+                
+                try {
+                    const { data: suggestions, error } = await supabase
+                        .from('suggestions')
+                        .select('*')
+                        .eq('user_id', this.currentUser.id)
+                        .order('created_at', { ascending: false });
+                    
+                    if (error) throw error;
+                    return suggestions || [];
+                } catch (error) {
+                    console.error('Error loading suggestions:', error);
+                    return [];
+                }
+            },
+            
+            async loadAllSuggestions(filter = 'all') {
+                try {
+                    let query = supabase
+                        .from('suggestions')
+                        .select(`
+                            *,
+                            users:user_id (name, specialty)
+                        `)
+                        .order('created_at', { ascending: false });
+                    
+                    if (filter !== 'all') {
+                        query = query.eq('status', filter);
+                    }
+                    
+                    const { data: suggestions, error } = await query;
+                    
+                    if (error) throw error;
+                    return suggestions || [];
+                } catch (error) {
+                    console.error('Error loading suggestions:', error);
+                    return [];
+                }
+            },
+            
+            async renderUserSuggestions() {
+                const suggestions = await this.loadUserSuggestions();
+                const container = document.getElementById('my-suggestions');
+                const countElement = document.getElementById('my-suggestions-count');
+                
+                countElement.textContent = suggestions.length;
+                
+                if (!suggestions.length) {
+                    container.innerHTML = `
+                        <div class="text-center py-8 bg-gray-50 rounded-xl">
+                            <p class="text-gray-500">لم تقم بإرسال أي اقتراحات بعد</p>
+                        </div>
+                    `;
+                    return;
                 }
                 
-                globalApp.closeEditorModal();
-                await globalApp.renderEditableSections(); // تحديث قائمة المدير
-                await globalApp.renderHomeView(); // تحديث قائمة المستخدم العادي
-                console.log("Section saved successfully!");
-
-            } catch (error) {
-                console.error("Error saving section:", error);
-                // استخدام 'alert' هنا مقبول لأنه داخل واجهة الإدارة التي لا يفتحها إلا المبرمج/المدير
-                alert('فشل حفظ القسم. تأكد من أن جميع الحقول مملوءة. الخطأ: ' + error.message);
-            } finally {
-                saveBtn.disabled = false;
-                saveBtn.textContent = docId ? 'حفظ التعديلات' : 'إنشاء وحفظ';
+                container.innerHTML = suggestions.map(suggestion => `
+                    <div class="bg-white rounded-xl p-6 shadow-sm border">
+                        <div class="flex justify-between items-start mb-3">
+                            <h5 class="font-bold text-gray-800">${suggestion.title}</h5>
+                            <span class="${this.getStatusClass(suggestion.status)} px-3 py-1 rounded-full text-xs">
+                                ${this.getStatusText(suggestion.status)}
+                            </span>
+                        </div>
+                        <p class="text-gray-600 mb-3">${suggestion.details}</p>
+                        <div class="flex justify-between items-center text-sm text-gray-500">
+                            <span>${new Date(suggestion.created_at).toLocaleDateString('ar-SA')}</span>
+                            <span class="bg-gray-100 px-2 py-1 rounded">${suggestion.category}</span>
+                        </div>
+                    </div>
+                `).join('');
+            },
+            
+            async renderAdminSuggestions(filter = 'all') {
+                const suggestions = await this.loadAllSuggestions(filter);
+                const container = document.getElementById('suggestions-list');
+                const pendingCount = suggestions.filter(s => s.status === 'pending').length;
+                
+                document.getElementById('pending-count').textContent = pendingCount;
+                
+                if (!suggestions.length) {
+                    container.innerHTML = `
+                        <div class="text-center py-12">
+                            <p class="text-gray-500">لا توجد اقتراحات</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = suggestions.map(suggestion => `
+                    <div class="bg-white rounded-xl p-6 shadow-sm border">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h5 class="font-bold text-gray-800 text-lg mb-1">${suggestion.title}</h5>
+                                <p class="text-gray-600">${suggestion.details.substring(0, 200)}...</p>
+                            </div>
+                            <span class="${this.getStatusClass(suggestion.status)} px-3 py-1 rounded-full text-sm">
+                                ${this.getStatusText(suggestion.status)}
+                            </span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex items-center space-x-3 space-x-reverse">
+                                <span class="text-gray-700">
+                                    <strong>المقدم:</strong> ${suggestion.users.name} (${suggestion.users.specialty})
+                                </span>
+                                <span class="bg-gray-100 px-3 py-1 rounded text-sm">${suggestion.category}</span>
+                            </div>
+                            <span class="text-gray-500 text-sm">${new Date(suggestion.created_at).toLocaleDateString('ar-SA')}</span>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-2 space-x-reverse">
+                            <button onclick="App.openSuggestionDetails('${suggestion.id}')" 
+                                    class="bg-blue-100 text-blue-800 px-4 py-2 rounded-lg text-sm">
+                                التفاصيل
+                            </button>
+                            <button onclick="App.editSuggestion('${suggestion.id}')" 
+                                    class="bg-purple-100 text-purple-800 px-4 py-2 rounded-lg text-sm">
+                                تعديل الحالة
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            },
+            
+            openSuggestionModal() {
+                document.getElementById('suggestion-modal').classList.remove('hidden');
+            },
+            
+            closeSuggestionModal() {
+                document.getElementById('suggestion-modal').classList.add('hidden');
+            },
+            
+            async submitSuggestion(event) {
+                event.preventDefault();
+                
+                if (!this.currentUser) {
+                    this.showAlert('يجب تسجيل الدخول أولاً', 'warning');
+                    return;
+                }
+                
+                const title = document.getElementById('suggestion-title').value;
+                const category = document.getElementById('suggestion-category').value;
+                const details = document.getElementById('suggestion-details').value;
+                
+                if (!title || !details) {
+                    this.showAlert('الرجاء ملء جميع الحقول', 'warning');
+                    return;
+                }
+                
+                try {
+                    const suggestionData = {
+                        user_id: this.currentUser.id,
+                        title,
+                        category,
+                        details,
+                        status: 'pending',
+                        created_at: new Date()
+                    };
+                    
+                    await supabase
+                        .from('suggestions')
+                        .insert([suggestionData]);
+                    
+                    this.showAlert('تم إرسال اقتراحك بنجاح', 'success');
+                    this.closeSuggestionModal();
+                    await this.renderUserSuggestions();
+                    
+                    // تحديث قائمة الاقتراحات للمدير إذا كان متصل
+                    if (this.isAdmin) {
+                        await this.renderAdminSuggestions();
+                    }
+                    
+                } catch (error) {
+                    console.error('Error submitting suggestion:', error);
+                    this.showAlert('حدث خطأ في إرسال الاقتراح', 'error');
+                }
+            },
+            
+            async editSuggestion(suggestionId) {
+                try {
+                    const { data: suggestion, error } = await supabase
+                        .from('suggestions')
+                        .select(`
+                            *,
+                            users:user_id (name, specialty)
+                        `)
+                        .eq('id', suggestionId)
+                        .single();
+                    
+                    if (error) throw error;
+                    
+                    // تعبئة النموذج
+                    document.getElementById('edit-suggestion-id').value = suggestion.id;
+                    document.getElementById('edit-suggestion-status').value = suggestion.status;
+                    document.getElementById('edit-suggestion-notes').value = suggestion.admin_notes || '';
+                    
+                    // عرض تفاصيل الاقتراح
+                    document.getElementById('suggestion-details').innerHTML = `
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-bold text-gray-800 mb-2">${suggestion.title}</h4>
+                            <p class="text-gray-600 mb-3">${suggestion.details}</p>
+                            <div class="flex items-center space-x-4 space-x-reverse text-sm text-gray-500">
+                                <span>المقدم: ${suggestion.users.name}</span>
+                                <span>التخصص: ${suggestion.users.specialty}</span>
+                                <span>التصنيف: ${suggestion.category}</span>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // عرض النموذج
+                    document.getElementById('edit-suggestion-modal').classList.remove('hidden');
+                    
+                } catch (error) {
+                    console.error('Error loading suggestion:', error);
+                    this.showAlert('حدث خطأ في تحميل الاقتراح', 'error');
+                }
+            },
+            
+            closeEditSuggestionModal() {
+                document.getElementById('edit-suggestion-modal').classList.add('hidden');
+            },
+            
+            async updateSuggestionStatus(event) {
+                event.preventDefault();
+                
+                const suggestionId = document.getElementById('edit-suggestion-id').value;
+                const status = document.getElementById('edit-suggestion-status').value;
+                const notes = document.getElementById('edit-suggestion-notes').value;
+                
+                try {
+                    await supabase
+                        .from('suggestions')
+                        .update({
+                            status,
+                            admin_notes: notes,
+                            updated_at: new Date()
+                        })
+                        .eq('id', suggestionId);
+                    
+                    this.showAlert('تم تحديث حالة الاقتراح', 'success');
+                    this.closeEditSuggestionModal();
+                    await this.renderAdminSuggestions();
+                    
+                } catch (error) {
+                    console.error('Error updating suggestion:', error);
+                    this.showAlert('حدث خطأ في تحديث الاقتراح', 'error');
+                }
+            },
+            
+            // ======================================================
+            // أدوات مساعدة
+            // ======================================================
+            getStatusClass(status) {
+                const classes = {
+                    pending: 'bg-yellow-100 text-yellow-800',
+                    approved: 'bg-green-100 text-green-800',
+                    rejected: 'bg-red-100 text-red-800',
+                    implemented: 'bg-blue-100 text-blue-800'
+                };
+                return classes[status] || 'bg-gray-100 text-gray-800';
+            },
+            
+            getStatusText(status) {
+                const texts = {
+                    pending: 'قيد المراجعة',
+                    approved: 'مقبول',
+                    rejected: 'مرفوض',
+                    implemented: 'منفذ'
+                };
+                return texts[status] || status;
+            },
+            
+            showAlert(message, type = 'info') {
+                const types = {
+                    success: { bg: 'bg-green-500', icon: '✅' },
+                    error: { bg: 'bg-red-500', icon: '❌' },
+                    warning: { bg: 'bg-yellow-500', icon: '⚠️' },
+                    info: { bg: 'bg-blue-500', icon: 'ℹ️' }
+                };
+                
+                const alertType = types[type] || types.info;
+                
+                const alert = document.createElement('div');
+                alert.className = `${alertType.bg} text-white p-4 rounded-lg shadow-lg mb-4 flex items-center fade-in`;
+                alert.innerHTML = `
+                    <span class="ml-2">${alertType.icon}</span>
+                    <span>${message}</span>
+                `;
+                
+                const container = document.getElementById('alert-container');
+                container.appendChild(alert);
+                
+                setTimeout(() => {
+                    alert.remove();
+                }, 5000);
+            },
+            
+            // ======================================================
+            // تحميل البيانات
+            // ======================================================
+            async loadUserData() {
+                await this.renderSections('sections-container');
+                await this.renderUserSuggestions();
+            },
+            
+            async loadAdminData() {
+                await this.renderSections('sections-list', true);
+                await this.renderAdminSuggestions();
+                await this.loadStatistics();
+            },
+            
+            async loadStatistics() {
+                try {
+                    const [usersCount, sectionsCount, suggestionsCount] = await Promise.all([
+                        supabase.from('users').select('id', { count: 'exact' }),
+                        supabase.from('sections').select('id', { count: 'exact' }),
+                        supabase.from('suggestions').select('id', { count: 'exact' })
+                    ]);
+                    
+                    console.log('إحصائيات:', {
+                        users: usersCount.count,
+                        sections: sectionsCount.count,
+                        suggestions: suggestionsCount.count
+                    });
+                    
+                } catch (error) {
+                    console.error('Error loading statistics:', error);
+                }
+            },
+            
+            // ======================================================
+            // معالجي الأحداث
+            // ======================================================
+            setupEventListeners() {
+                // تسجيل الدخول
+                document.getElementById('registration-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const name = document.getElementById('name').value.trim();
+                    const specialty = document.getElementById('specialty').value.trim();
+                    
+                    if (name && specialty) {
+                        this.register(name, specialty);
+                    } else {
+                        this.showAlert('الرجاء إدخال الاسم والتخصص', 'warning');
+                    }
+                });
+                
+                // حفظ قسم
+                document.getElementById('section-form').addEventListener('submit', (e) => this.saveSection(e));
+                
+                // إرسال اقتراح
+                document.getElementById('suggestion-form').addEventListener('submit', (e) => this.submitSuggestion(e));
+                
+                // تحديث حالة الاقتراح
+                document.getElementById('edit-suggestion-form').addEventListener('submit', (e) => this.updateSuggestionStatus(e));
+                
+                // فتح نموذج الاقتراح
+                document.getElementById('suggestion-btn')?.addEventListener('click', () => this.openSuggestionModal());
+            },
+            
+            // ======================================================
+            // وظائف التحكم
+            // ======================================================
+            switchTab(tab) {
+                // إخفاء جميع التبويبات
+                ['content', 'suggestions'].forEach(t => {
+                    document.getElementById(`${t}-tab`)?.classList.add('hidden');
+                    document.getElementById(`tab-${t}`)?.classList.remove('bg-white', 'text-purple-600');
+                    document.getElementById(`tab-${t}`)?.classList.add('bg-purple-700', 'text-white');
+                });
+                
+                // إظهار التبويب المحدد
+                document.getElementById(`${tab}-tab`)?.classList.remove('hidden');
+                document.getElementById(`tab-${tab}`)?.classList.remove('bg-purple-700', 'text-white');
+                document.getElementById(`tab-${tab}`)?.classList.add('bg-white', 'text-purple-600');
+            },
+            
+            filterSuggestions(filter) {
+                this.renderAdminSuggestions(filter);
             }
+        };
+
+        // ==========================================================
+        // 4. التهيئة عند تحميل الصفحة
+        // ==========================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // جعل App متاحاً عالمياً
+            window.App = App;
+            
+            // تهيئة التطبيق
+            App.init();
         });
 
-        // جلب وعرض بيانات المشاركين (Admin Tab)
-        globalApp.fetchParticipantsData = async () => {
+        // ==========================================================
+        // 5. وظائف مساعدة إضافية (يمكن الوصول إليها من HTML)
+        // ==========================================================
+        window.openSection = async (sectionId) => {
             try {
-                const q = query(participantsPath());
-                const querySnapshot = await getDocs(q);
-
-                const participantsListElement = document.getElementById('participants-list');
-                participantsListElement.innerHTML = '';
-                const countElement = document.getElementById('participants-count');
-                countElement.textContent = querySnapshot.size;
-
-                querySnapshot.forEach((doc) => {
-                    const data = doc.data();
-                    const row = document.createElement('tr');
-                    
-                    let joinTime = 'غير متوفر';
-                    if (data.joinTime && data.joinTime.toDate) {
-                        joinTime = data.joinTime.toDate().toLocaleString('ar-SA', { 
-                            year: 'numeric', month: 'short', day: 'numeric', 
-                            hour: '2-digit', minute: '2-digit' 
-                        });
-                    }
-
-                    row.innerHTML = `
-                        <td class="py-3 px-4">${data.name || 'غير محدد'}</td>
-                        <td class="py-3 px-4">${data.specialty || 'غير محدد'}</td>
-                        <td class="py-3 px-4 text-sm text-gray-500 hidden md:table-cell">${joinTime}</td>
-                    `;
-                    participantsListElement.appendChild(row);
-                });
-
+                const { data: section, error } = await supabase
+                    .from('sections')
+                    .select('*')
+                    .eq('id', sectionId)
+                    .single();
+                
+                if (error) throw error;
+                
+                // زيادة عدد المشاهدات
+                await supabase
+                    .from('sections')
+                    .update({ views: (section.views || 0) + 1 })
+                    .eq('id', sectionId);
+                
+                // عرض القسم في نافذة منبثقة
+                const modal = document.createElement('div');
+                modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50';
+                modal.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-2xl font-bold text-gray-800">${section.menu_title}</h3>
+                                <button onclick="this.parentElement.parentElement.parentElement.remove()" 
+                                        class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                            </div>
+                            <div class="prose max-w-none">
+                                ${section.content.split('\n').map(p => `<p class="mb-4">${p}</p>`).join('')}
+                            </div>
+                            <div class="mt-6 pt-6 border-t border-gray-200 text-sm text-gray-500">
+                                <p>عدد المشاهدات: ${(section.views || 0) + 1} 👁️</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(modal);
+                
             } catch (error) {
-                console.error("Error fetching participants data:", error);
-                document.getElementById('admin-participants-tab').innerHTML = `<p class="text-red-500 text-center mt-8">خطأ في جلب البيانات: ${error.message}</p>`;
+                console.error('Error opening section:', error);
+                App.showAlert('حدث خطأ في تحميل القسم', 'error');
             }
         };
-
-        // 7. بدء تهيئة التطبيق
-        initializeFirebase();
     </script>
 </body>
 </html>

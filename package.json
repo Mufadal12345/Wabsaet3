@@ -1,0 +1,16 @@
+{
+  "name": "museum-of-thought",
+  "version": "1.0.0",
+  "description": "متحف الفكر - بوابة الإبداع الفكري",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx serve .",
+    "build": "echo 'No build step required'"
+  },
+  "keywords": ["museum", "thought", "arabic", "supabase"],
+  "author": "Rasha",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
